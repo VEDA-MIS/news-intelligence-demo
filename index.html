@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NewsIntel — 企業新聞輿情監測平台</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1677FF;
+      --primary-light: #E6F4FF;
+      --primary-dark: #0958D9;
+      --success: #52C41A;
+      --success-bg: #F6FFED;
+      --warning: #FAAD14;
+      --warning-bg: #FFFBE6;
+      --danger: #FF4D4F;
+      --danger-bg: #FFF2F0;
+      --neutral: #8C8C8C;
+      --text: #262626;
+      --text-secondary: #595959;
+      --text-tertiary: #8C8C8C;
+      --border: #D9D9D9;
+      --border-light: #F0F0F0;
+      --bg: #F5F5F5;
+      --bg-white: #FFFFFF;
+      --shadow: 0 1px 2px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.1);
+      --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+      --radius: 8px;
+      --radius-lg: 12px;
+      --sidebar-width: 240px;
+      --header-height: 56px;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.6; }
+    .app { display:flex; min-height:100vh; }
+    .sidebar { width:var(--sidebar-width); background:var(--bg-white); border-right:1px solid var(--border-light); position:fixed; top:0; left:0; bottom:0; z-index:100; display:flex; flex-direction:column; transition: transform .3s; }
+    .main { margin-left:var(--sidebar-width); flex:1; display:flex; flex-direction:column; min-height:100vh; }
+    .header { height:var(--header-height); background:var(--bg-white); border-bottom:1px solid var(--border-light); display:flex; align-items:center; padding:0 24px; position:sticky; top:0; z-index:90; }
+    .content { flex:1; padding:24px; overflow-y:auto; }
+    .sidebar-logo { padding:16px 20px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--border-light); }
+    .sidebar-logo .logo-icon { width:32px; height:32px; background:linear-gradient(135deg, var(--primary), #722ED1); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; font-weight:700; }
+    .sidebar-logo .logo-text { font-size:15px; font-weight:600; color:var(--text); }
+    .sidebar-logo .logo-sub { font-size:11px; color:var(--text-tertiary); }
+    .sidebar-section-title { font-size:11px; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.5px; padding:0 8px; margin-bottom:4px; font-weight:600; }
+    .sidebar-nav { flex:1; overflow-y:auto; padding:8px 12px; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:6px; cursor:pointer; color:var(--text-secondary); font-size:13px; transition:all .15s; margin-bottom:2px; position:relative; }
+    .nav-item:hover { background:var(--bg); color:var(--text); }
+    .nav-item.active { background:var(--primary-light); color:var(--primary); font-weight:500; }
+    .nav-item i { width:18px; text-align:center; font-size:14px; }
+    .nav-item .badge { position:absolute; right:8px; background:var(--danger); color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; font-weight:600; }
+    .nav-item .new-tag { position:absolute; right:8px; background:#722ED1; color:#fff; font-size:9px; padding:1px 5px; border-radius:3px; font-weight:600; }
+    .sidebar-footer { padding:12px; border-top:1px solid var(--border-light); }
+    .sidebar-user { display:flex; align-items:center; gap:10px; padding:8px; border-radius:6px; cursor:pointer; }
+    .sidebar-user:hover { background:var(--bg); }
+    .sidebar-avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg, #1677FF, #722ED1); display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; font-weight:600; }
+    .sidebar-user-name { font-size:13px; font-weight:500; }
+    .sidebar-user-role { font-size:11px; color:var(--text-tertiary); }
+    .client-switcher { margin:8px 12px; padding:8px 12px; background:var(--bg); border-radius:6px; border:1px solid var(--border-light); cursor:pointer; display:flex; align-items:center; }
+    .client-switcher .client-name { font-size:13px; font-weight:500; flex:1; }
+    .client-switcher .client-plan { font-size:10px; color:var(--primary); background:var(--primary-light); padding:1px 6px; border-radius:3px; margin-right:8px; }
+    .header-left { display:flex; align-items:center; gap:16px; flex:1; }
+    .header-toggle { background:none; border:none; font-size:18px; color:var(--text-tertiary); cursor:pointer; display:none; }
+    .header-breadcrumb { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-tertiary); }
+    .header-breadcrumb span { color:var(--text); font-weight:500; }
+    .header-search { position:relative; }
+    .header-search input { width:280px; padding:6px 12px 6px 32px; border:1px solid var(--border); border-radius:6px; font-size:13px; background:var(--bg); outline:none; transition:all .2s; }
+    .header-search input:focus { border-color:var(--primary); background:#fff; box-shadow:0 0 0 2px rgba(22,119,255,.1); }
+    .header-search i { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--text-tertiary); font-size:13px; }
+    .header-right { display:flex; align-items:center; gap:12px; }
+    .header-btn { width:32px; height:32px; border-radius:6px; border:none; background:none; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); font-size:16px; position:relative; transition:all .15s; }
+    .header-btn:hover { background:var(--bg); color:var(--text); }
+    .header-btn .dot { position:absolute; top:4px; right:4px; width:8px; height:8px; background:var(--danger); border-radius:50%; border:2px solid #fff; }
+    .lang-switch { font-size:12px; padding:4px 8px; border:1px solid var(--border); border-radius:4px; background:#fff; cursor:pointer; color:var(--text-secondary); }
+    .card { background:var(--bg-white); border-radius:var(--radius-lg); border:1px solid var(--border-light); box-shadow:var(--shadow); }
+    .card-header { padding:16px 20px; border-bottom:1px solid var(--border-light); display:flex; align-items:center; justify-content:space-between; }
+    .card-title { font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; }
+    .card-body { padding:20px; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px; }
+    .kpi-card { background:var(--bg-white); border-radius:var(--radius-lg); border:1px solid var(--border-light); padding:20px; box-shadow:var(--shadow); }
+    .kpi-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+    .kpi-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+    .kpi-icon.blue { background:var(--primary-light); color:var(--primary); }
+    .kpi-icon.green { background:var(--success-bg); color:var(--success); }
+    .kpi-icon.orange { background:var(--warning-bg); color:var(--warning); }
+    .kpi-icon.red { background:var(--danger-bg); color:var(--danger); }
+    .kpi-icon.purple { background:#F9F0FF; color:#722ED1; }
+    .kpi-change { font-size:12px; padding:2px 6px; border-radius:4px; font-weight:500; display:flex; align-items:center; gap:2px; }
+    .kpi-change.up { background:var(--success-bg); color:var(--success); }
+    .kpi-change.down { background:var(--danger-bg); color:var(--danger); }
+    .kpi-value { font-size:28px; font-weight:700; color:var(--text); margin-bottom:4px; }
+    .kpi-label { font-size:13px; color:var(--text-tertiary); }
+    .charts-grid { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:24px; }
+    .chart-legend { display:flex; gap:16px; margin-top:8px; justify-content:center; }
+    .legend-item { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary); }
+    .legend-dot { width:8px; height:8px; border-radius:50%; }
+    .pie-container { display:flex; align-items:center; justify-content:center; gap:24px; height:100%; padding:20px; }
+    .pie-svg { width:160px; height:160px; }
+    .pie-legend { display:flex; flex-direction:column; gap:8px; }
+    .pie-legend-item { display:flex; align-items:center; gap:8px; font-size:13px; }
+    .pie-legend-color { width:12px; height:12px; border-radius:3px; }
+    .pie-legend-value { font-weight:600; margin-left:auto; }
+    .data-table { width:100%; border-collapse:collapse; }
+    .data-table th { text-align:left; padding:10px 16px; font-size:12px; font-weight:600; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.3px; background:var(--bg); border-bottom:1px solid var(--border-light); }
+    .data-table td { padding:12px 16px; border-bottom:1px solid var(--border-light); font-size:13px; }
+    .data-table tr:hover td { background:#FAFAFA; }
+    .source-tag { font-size:11px; padding:2px 8px; border-radius:4px; background:var(--bg); color:var(--text-secondary); border:1px solid var(--border-light); }
+    .tag { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:4px; font-size:12px; font-weight:500; }
+    .tag.positive { background:var(--success-bg); color:#389E0D; }
+    .tag.neutral { background:#F0F0F0; color:var(--text-secondary); }
+    .tag.negative { background:var(--danger-bg); color:#CF1322; }
+    .tag.info { background:var(--primary-light); color:var(--primary); }
+    .tag.warning { background:var(--warning-bg); color:#D48806; }
+    .btn { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:6px; font-size:13px; font-weight:500; cursor:pointer; border:1px solid transparent; transition:all .15s; }
+    .btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .btn-primary:hover { background:var(--primary-dark); }
+    .btn-outline { background:#fff; color:var(--text-secondary); border-color:var(--border); }
+    .btn-outline:hover { color:var(--primary); border-color:var(--primary); }
+    .btn-sm { padding:4px 10px; font-size:12px; }
+    .btn-icon { width:28px; height:28px; padding:0; justify-content:center; }
+    .btn-group { display:flex; gap:8px; }
+    .tabs { display:flex; gap:0; border-bottom:1px solid var(--border-light); margin-bottom:20px; }
+    .tab { padding:10px 16px; font-size:13px; color:var(--text-tertiary); cursor:pointer; border-bottom:2px solid transparent; font-weight:500; transition:all .15s; }
+    .tab:hover { color:var(--text); }
+    .tab.active { color:var(--primary); border-bottom-color:var(--primary); }
+    .filter-bar { display:flex; gap:12px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
+    .filter-select { padding:6px 28px 6px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238C8C8C' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E") no-repeat right 8px center; appearance:none; cursor:pointer; color:var(--text-secondary); }
+    .filter-date { padding:6px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; color:var(--text-secondary); }
+    .alert-item { display:flex; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border-light); align-items:flex-start; }
+    .alert-item:last-child { border-bottom:none; }
+    .alert-dot { width:8px; height:8px; border-radius:50%; margin-top:6px; flex-shrink:0; }
+    .alert-dot.critical { background:var(--danger); }
+    .alert-dot.warning { background:var(--warning); }
+    .alert-dot.info { background:var(--primary); }
+    .alert-content { flex:1; }
+    .alert-title { font-size:13px; font-weight:500; margin-bottom:2px; }
+    .alert-meta { font-size:12px; color:var(--text-tertiary); }
+    .alert-time { font-size:12px; color:var(--text-tertiary); white-space:nowrap; }
+    .page { display:none; }
+    .page.active { display:block; }
+    .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    .page-title { font-size:20px; font-weight:600; }
+    .page-desc { font-size:13px; color:var(--text-tertiary); margin-top:2px; }
+    .news-item { display:flex; gap:16px; padding:16px 20px; border-bottom:1px solid var(--border-light); cursor:pointer; transition:background .1s; }
+    .news-item:hover { background:#FAFAFA; }
+    .news-item:last-child { border-bottom:none; }
+    .news-sentiment { width:4px; border-radius:2px; flex-shrink:0; }
+    .news-sentiment.pos { background:var(--success); }
+    .news-sentiment.neu { background:var(--neutral); }
+    .news-sentiment.neg { background:var(--danger); }
+    .news-body { flex:1; }
+    .news-title { font-size:14px; font-weight:500; margin-bottom:4px; color:var(--text); }
+    .news-summary { font-size:13px; color:var(--text-secondary); margin-bottom:8px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .news-meta { display:flex; gap:12px; align-items:center; font-size:12px; color:var(--text-tertiary); flex-wrap:wrap; }
+    .news-score { width:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; }
+    .news-score-value { font-size:18px; font-weight:700; }
+    .news-score-label { font-size:10px; color:var(--text-tertiary); }
+    .kanban { display:flex; gap:16px; overflow-x:auto; padding-bottom:16px; }
+    .kanban-column { min-width:260px; flex:1; background:var(--bg); border-radius:var(--radius-lg); }
+    .kanban-header { padding:12px 16px; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:space-between; }
+    .kanban-count { font-size:11px; background:#fff; padding:1px 8px; border-radius:10px; color:var(--text-tertiary); }
+    .kanban-cards { padding:8px 12px; display:flex; flex-direction:column; gap:8px; min-height:120px; }
+    .kanban-card { background:#fff; border-radius:8px; padding:12px; border:1px solid var(--border-light); box-shadow:var(--shadow); cursor:pointer; }
+    .kanban-card:hover { box-shadow:var(--shadow-md); }
+    .kanban-card-title { font-size:13px; font-weight:500; margin-bottom:6px; }
+    .kanban-card-meta { display:flex; justify-content:space-between; align-items:center; }
+    .kanban-card-client { font-size:11px; color:var(--primary); background:var(--primary-light); padding:1px 6px; border-radius:3px; }
+    .kanban-card-severity { font-size:11px; padding:1px 6px; border-radius:3px; font-weight:600; }
+    .severity-5 { background:var(--danger-bg); color:var(--danger); }
+    .severity-4 { background:#FFF7E6; color:#D46B08; }
+    .severity-3 { background:var(--warning-bg); color:var(--warning); }
+    .severity-2 { background:var(--primary-light); color:var(--primary); }
+    .severity-1 { background:#F0F0F0; color:var(--text-tertiary); }
+    .newsletter-preview { border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; max-width:600px; margin:0 auto; }
+    .newsletter-header-bar { background:var(--primary); color:#fff; padding:20px 24px; text-align:center; }
+    .newsletter-header-bar h3 { font-size:18px; margin-bottom:4px; }
+    .newsletter-header-bar p { font-size:12px; opacity:0.8; }
+    .newsletter-section { padding:16px 24px; border-bottom:1px solid var(--border-light); }
+    .newsletter-section h4 { font-size:14px; font-weight:600; margin-bottom:8px; color:var(--primary); }
+    .newsletter-stat-row { display:flex; gap:16px; }
+    .newsletter-stat { text-align:center; flex:1; padding:12px; background:var(--bg); border-radius:6px; }
+    .newsletter-stat .num { font-size:20px; font-weight:700; }
+    .newsletter-stat .label { font-size:11px; color:var(--text-tertiary); }
+    .newsletter-news-item { padding:8px 0; border-bottom:1px solid var(--border-light); }
+    .newsletter-news-item:last-child { border-bottom:none; }
+    .client-card { background:#fff; border:1px solid var(--border-light); border-radius:var(--radius-lg); padding:20px; display:flex; gap:16px; align-items:center; }
+    .client-logo { width:48px; height:48px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; }
+    .client-info { flex:1; }
+    .client-info h3 { font-size:15px; font-weight:600; margin-bottom:2px; }
+    .client-info p { font-size:12px; color:var(--text-tertiary); }
+    .client-stats { display:flex; gap:16px; }
+    .client-stat { text-align:center; }
+    .client-stat .val { font-size:16px; font-weight:600; color:var(--text); }
+    .client-stat .label { font-size:11px; color:var(--text-tertiary); }
+    .product-tree { padding-left:20px; }
+    .product-tree-item { padding:8px 0; border-bottom:1px solid var(--border-light); }
+    .product-tree-item .tree-label { font-size:13px; font-weight:500; display:flex; align-items:center; gap:8px; cursor:pointer; }
+    .product-tree-item .tree-label i { color:var(--text-tertiary); font-size:12px; width:16px; }
+    .tree-children { padding-left:24px; }
+    .status-dot { width:6px; height:6px; border-radius:50%; display:inline-block; }
+    .status-dot.active { background:var(--success); }
+    .status-dot.inactive { background:var(--text-tertiary); }
+    .status-dot.error { background:var(--danger); }
+    .progress { height:6px; background:var(--border-light); border-radius:3px; overflow:hidden; }
+    .progress-bar { height:100%; border-radius:3px; transition:width .3s; }
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:1000; align-items:center; justify-content:center; }
+    .modal-overlay.show { display:flex; }
+    .modal { background:#fff; border-radius:var(--radius-lg); width:90%; max-width:600px; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.2); }
+    .modal-header { padding:20px 24px; border-bottom:1px solid var(--border-light); display:flex; justify-content:space-between; align-items:center; }
+    .modal-header h3 { font-size:16px; font-weight:600; }
+    .modal-close { background:none; border:none; font-size:18px; color:var(--text-tertiary); cursor:pointer; }
+    .modal-body { padding:24px; }
+    .modal-footer { padding:16px 24px; border-top:1px solid var(--border-light); display:flex; justify-content:flex-end; gap:8px; }
+    .form-group { margin-bottom:16px; }
+    .form-label { display:block; font-size:13px; font-weight:500; margin-bottom:6px; color:var(--text); }
+    .form-input { width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:6px; font-size:13px; outline:none; transition:border-color .2s; }
+    .form-input:focus { border-color:var(--primary); box-shadow:0 0 0 2px rgba(22,119,255,.1); }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+    .mt-16 { margin-top:16px; }
+    .mb-16 { margin-bottom:16px; }
+    .mb-24 { margin-bottom:24px; }
+    .flex-between { display:flex; justify-content:space-between; align-items:center; }
+    .word-cloud { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; padding:20px; }
+    .word-cloud span { padding:2px 6px; border-radius:4px; cursor:pointer; transition:transform .15s; }
+    .word-cloud span:hover { transform:scale(1.1); }
+    .sim-chart { width:100%; position:relative; padding:20px; }
+    .sim-chart svg { width:100%; height:100%; }
+    .tooltip { position:relative; }
+    .tooltip::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--text); color:#fff; font-size:11px; padding:4px 8px; border-radius:4px; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s; }
+    .tooltip:hover::after { opacity:1; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .fade-in { animation: fadeIn .3s ease; }
+    @media (max-width:1024px) {
+      .sidebar { transform:translateX(-100%); }
+      .sidebar.open { transform:translateX(0); }
+      .main { margin-left:0; }
+      .header-toggle { display:block; }
+      .charts-grid { grid-template-columns:1fr; }
+      .kpi-grid { grid-template-columns:repeat(2, 1fr); }
+      .kanban { flex-direction:column; }
+      .kanban-column { min-width:100%; }
+    }
+    @media (max-width:640px) {
+      .kpi-grid { grid-template-columns:1fr; }
+      .content { padding:16px; }
+      .grid-2, .grid-3 { grid-template-columns:1fr; }
+    }
+    ::-webkit-scrollbar { width:6px; height:6px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:#D9D9D9; border-radius:3px; }
+    ::-webkit-scrollbar-thumb:hover { background:#BFBFBF; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">N</div>
+      <div><div class="logo-text">NewsIntel</div><div class="logo-sub">新聞輿情監測平台</div></div>
+    </div>
+    <div class="client-switcher" onclick="showModal('clientModal')">
+      <i class="fas fa-building" style="color:var(--primary);margin-right:8px;font-size:13px;"></i>
+      <span class="client-name">台積電 TSMC</span>
+      <span class="client-plan">專業版</span>
+      <i class="fas fa-chevron-down" style="font-size:10px;color:var(--text-tertiary);"></i>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-title">主要功能</div>
+      <div class="nav-item active" onclick="switchPage('dashboard',this)"><i class="fas fa-chart-line"></i>輿情儀表板</div>
+      <div class="nav-item" onclick="switchPage('news',this)"><i class="fas fa-newspaper"></i>新聞列表<span class="badge">128</span></div>
+      <div class="nav-item" onclick="switchPage('keywords',this)"><i class="fas fa-tags"></i>關鍵字追蹤</div>
+      <div class="nav-item" onclick="switchPage('products',this)"><i class="fas fa-box-open"></i>產品監測<span class="new-tag">NEW</span></div>
+      <div class="nav-item" onclick="switchPage('sentiment',this)"><i class="fas fa-columns"></i>輿情管理<span class="new-tag">NEW</span></div>
+      <div class="sidebar-section-title" style="margin-top:16px;">報表與通知</div>
+      <div class="nav-item" onclick="switchPage('newsletter',this)"><i class="fas fa-envelope-open-text"></i>每日電子報<span class="new-tag">NEW</span></div>
+      <div class="nav-item" onclick="switchPage('reports',this)"><i class="fas fa-file-alt"></i>報表中心</div>
+      <div class="nav-item" onclick="switchPage('alerts',this)"><i class="fas fa-bell"></i>警報設定<span class="badge">3</span></div>
+      <div class="sidebar-section-title" style="margin-top:16px;">系統管理</div>
+      <div class="nav-item" onclick="switchPage('clients',this)"><i class="fas fa-building"></i>客戶管理<span class="new-tag">NEW</span></div>
+      <div class="nav-item" onclick="switchPage('sources',this)"><i class="fas fa-globe"></i>媒體來源</div>
+      <div class="nav-item" onclick="switchPage('users',this)"><i class="fas fa-users-cog"></i>使用者管理</div>
+      <div class="nav-item" onclick="switchPage('scraper',this)"><i class="fas fa-robot"></i>爬蟲監控</div>
+      <div class="nav-item" onclick="switchPage('settings',this)"><i class="fas fa-cog"></i>系統設定</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar">陳</div>
+        <div><div class="sidebar-user-name">陳怡安</div><div class="sidebar-user-role">系統管理員</div></div>
+        <i class="fas fa-ellipsis-v" style="color:var(--text-tertiary);font-size:12px;margin-left:auto;"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="header">
+      <div class="header-left">
+        <button class="header-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="fas fa-bars"></i></button>
+        <div class="header-breadcrumb"><i class="fas fa-home" style="font-size:12px;"></i> / <span id="breadcrumb-text">輿情儀表板</span></div>
+      </div>
+      <div class="header-search"><i class="fas fa-search"></i><input type="text" placeholder="搜尋新聞、關鍵字、客戶...（Ctrl+K）"></div>
+      <div class="header-right">
+        <button class="header-btn tooltip" data-tip="AI 智能摘要"><i class="fas fa-magic"></i></button>
+        <button class="header-btn tooltip" data-tip="通知"><i class="fas fa-bell"></i><span class="dot"></span></button>
+        <button class="header-btn tooltip" data-tip="全螢幕"><i class="fas fa-expand"></i></button>
+        <select class="lang-switch"><option>繁體中文</option><option>English</option></select>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- PAGE: Dashboard -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div><div class="page-title">輿情儀表板</div><div class="page-desc">今日即時輿情總覽 — 台積電 TSMC | 2026/04/08</div></div>
+          <div class="btn-group">
+            <button class="btn btn-outline btn-sm"><i class="fas fa-calendar"></i>今日</button>
+            <button class="btn btn-outline btn-sm">近 7 日</button>
+            <button class="btn btn-outline btn-sm">近 30 日</button>
+            <button class="btn btn-primary btn-sm"><i class="fas fa-download"></i>匯出報表</button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card fade-in"><div class="kpi-top"><div class="kpi-icon blue"><i class="fas fa-newspaper"></i></div><div class="kpi-change up"><i class="fas fa-arrow-up"></i>+12%</div></div><div class="kpi-value">1,284</div><div class="kpi-label">今日新聞總數</div></div>
+          <div class="kpi-card fade-in"><div class="kpi-top"><div class="kpi-icon green"><i class="fas fa-smile"></i></div><div class="kpi-change up"><i class="fas fa-arrow-up"></i>+5%</div></div><div class="kpi-value">68.3%</div><div class="kpi-label">正面情感比例</div></div>
+          <div class="kpi-card fade-in"><div class="kpi-top"><div class="kpi-icon red"><i class="fas fa-frown"></i></div><div class="kpi-change down"><i class="fas fa-arrow-down"></i>-2%</div></div><div class="kpi-value">8.7%</div><div class="kpi-label">負面情感比例</div></div>
+          <div class="kpi-card fade-in"><div class="kpi-top"><div class="kpi-icon orange"><i class="fas fa-exclamation-triangle"></i></div><div class="kpi-change up"><i class="fas fa-arrow-up"></i>+1</div></div><div class="kpi-value">3</div><div class="kpi-label">待處理警報</div></div>
+          <div class="kpi-card fade-in"><div class="kpi-top"><div class="kpi-icon purple"><i class="fas fa-box-open"></i></div></div><div class="kpi-value">5</div><div class="kpi-label">監測中產品線</div></div>
+        </div>
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-chart-area" style="color:var(--primary);"></i>輿情趨勢</div><div class="btn-group"><button class="btn btn-outline btn-sm">日</button><button class="btn btn-primary btn-sm">週</button><button class="btn btn-outline btn-sm">月</button></div></div>
+            <div class="card-body">
+              <div class="sim-chart"><svg viewBox="0 0 600 200" preserveAspectRatio="none"><defs><linearGradient id="grad1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1677FF" stop-opacity="0.2"/><stop offset="100%" stop-color="#1677FF" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="50" x2="600" y2="50" stroke="#F0F0F0"/><line x1="0" y1="100" x2="600" y2="100" stroke="#F0F0F0"/><line x1="0" y1="150" x2="600" y2="150" stroke="#F0F0F0"/><path d="M0,120 C60,100 120,80 180,90 C240,100 300,60 360,70 C420,80 480,40 540,50 L600,45 L600,200 L0,200 Z" fill="url(#grad1)"/><path d="M0,120 C60,100 120,80 180,90 C240,100 300,60 360,70 C420,80 480,40 540,50 L600,45" stroke="#1677FF" stroke-width="2.5" fill="none"/><path d="M0,140 C60,130 120,145 180,135 C240,125 300,110 360,120 C420,130 480,105 540,100 L600,95" stroke="#52C41A" stroke-width="2" fill="none"/><path d="M0,170 C60,175 120,168 180,172 C240,178 300,165 360,170 C420,168 480,175 540,172 L600,170" stroke="#FF4D4F" stroke-width="1.5" fill="none" stroke-dasharray="4,3"/><circle cx="180" cy="90" r="4" fill="#1677FF"/><circle cx="360" cy="70" r="4" fill="#1677FF"/><circle cx="540" cy="50" r="4" fill="#1677FF"/><text x="0" y="195" font-size="10" fill="#8C8C8C">4/1</text><text x="85" y="195" font-size="10" fill="#8C8C8C">4/2</text><text x="170" y="195" font-size="10" fill="#8C8C8C">4/3</text><text x="255" y="195" font-size="10" fill="#8C8C8C">4/4</text><text x="340" y="195" font-size="10" fill="#8C8C8C">4/5</text><text x="425" y="195" font-size="10" fill="#8C8C8C">4/6</text><text x="510" y="195" font-size="10" fill="#8C8C8C">4/7</text><text x="585" y="195" font-size="10" fill="#8C8C8C">4/8</text></svg></div>
+              <div class="chart-legend"><div class="legend-item"><div class="legend-dot" style="background:#1677FF;"></div>全部新聞</div><div class="legend-item"><div class="legend-dot" style="background:#52C41A;"></div>正面新聞</div><div class="legend-item"><div class="legend-dot" style="background:#FF4D4F;"></div>負面新聞</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-chart-pie" style="color:#722ED1;"></i>情感分佈</div></div>
+            <div class="card-body">
+              <div class="pie-container">
+                <svg class="pie-svg" viewBox="0 0 160 160"><circle cx="80" cy="80" r="60" fill="none" stroke="#52C41A" stroke-width="24" stroke-dasharray="257 120" stroke-dashoffset="-30"/><circle cx="80" cy="80" r="60" fill="none" stroke="#D9D9D9" stroke-width="24" stroke-dasharray="87 290" stroke-dashoffset="-287"/><circle cx="80" cy="80" r="60" fill="none" stroke="#FF4D4F" stroke-width="24" stroke-dasharray="33 344" stroke-dashoffset="-374"/><text x="80" y="75" text-anchor="middle" font-size="20" font-weight="700" fill="#262626">1,284</text><text x="80" y="92" text-anchor="middle" font-size="10" fill="#8C8C8C">新聞總數</text></svg>
+                <div class="pie-legend"><div class="pie-legend-item"><div class="pie-legend-color" style="background:#52C41A;"></div>正面<div class="pie-legend-value">68.3%</div></div><div class="pie-legend-item"><div class="pie-legend-color" style="background:#D9D9D9;"></div>中性<div class="pie-legend-value">23.0%</div></div><div class="pie-legend-item"><div class="pie-legend-color" style="background:#FF4D4F;"></div>負面<div class="pie-legend-value">8.7%</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-cloud" style="color:var(--primary);"></i>關鍵詞雲</div><button class="btn btn-outline btn-sm">編輯停用詞</button></div>
+            <div class="card-body">
+              <div class="word-cloud">
+                <span style="font-size:28px;color:#1677FF;font-weight:700;">台積電</span><span style="font-size:22px;color:#722ED1;">3nm製程</span><span style="font-size:20px;color:#13C2C2;">先進封裝</span><span style="font-size:24px;color:#1677FF;font-weight:600;">CoWoS</span><span style="font-size:16px;color:#52C41A;">AI晶片</span><span style="font-size:18px;color:#EB2F96;">NVIDIA</span><span style="font-size:15px;color:#FA8C16;">半導體</span><span style="font-size:21px;color:#2F54EB;">營收</span><span style="font-size:14px;color:#8C8C8C;">法說會</span><span style="font-size:17px;color:#13C2C2;">熊本</span><span style="font-size:19px;color:#722ED1;">美國設廠</span><span style="font-size:13px;color:#FA541C;">EUV</span><span style="font-size:16px;color:#1677FF;">產能</span><span style="font-size:15px;color:#52C41A;">毛利率</span><span style="font-size:14px;color:#8C8C8C;">股價</span><span style="font-size:18px;color:#2F54EB;">2nm</span><span style="font-size:13px;color:#FA8C16;">Intel</span><span style="font-size:16px;color:#EB2F96;">Samsung</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-bell" style="color:var(--warning);"></i>最新警報</div><a href="#" style="font-size:12px;color:var(--primary);text-decoration:none;" onclick="switchPage('alerts',document.querySelector('[onclick*=alerts]'))">查看全部 →</a></div>
+            <div class="card-body" style="padding:0;">
+              <div class="alert-item"><div class="alert-dot critical"></div><div class="alert-content"><div class="alert-title">負面新聞量暴增：CoWoS 產能相關</div><div class="alert-meta">觸發條件：單日負面新聞 > 15 則</div></div><div class="alert-time">10 分鐘前</div></div>
+              <div class="alert-item"><div class="alert-dot warning"></div><div class="alert-content"><div class="alert-title">競品 Samsung 正面報導激增 +45%</div><div class="alert-meta">觸發條件：競品正面變化率 > 30%</div></div><div class="alert-time">1 小時前</div></div>
+              <div class="alert-item"><div class="alert-dot info"></div><div class="alert-content"><div class="alert-title">新話題偵測：2nm 量產時程提前</div><div class="alert-meta">AI 趨勢偵測自動觸發</div></div><div class="alert-time">3 小時前</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-th" style="color:#13C2C2;"></i>媒體報導量熱力圖</div></div>
+            <div class="card-body"><table class="data-table"><thead><tr><th>媒體來源</th><th>報導量</th><th>正面</th><th>中性</th><th>負面</th><th>趨勢</th></tr></thead><tbody>
+              <tr><td><span class="status-dot active"></span> 經濟日報</td><td style="font-weight:600;">58</td><td><span class="tag positive">72%</span></td><td>20%</td><td>8%</td><td><span class="kpi-change up" style="display:inline-flex;"><i class="fas fa-arrow-up"></i>+15%</span></td></tr>
+              <tr><td><span class="status-dot active"></span> 工商時報</td><td style="font-weight:600;">45</td><td><span class="tag positive">65%</span></td><td>25%</td><td>10%</td><td><span class="kpi-change up" style="display:inline-flex;"><i class="fas fa-arrow-up"></i>+8%</span></td></tr>
+              <tr><td><span class="status-dot active"></span> 自由時報</td><td style="font-weight:600;">38</td><td><span class="tag positive">60%</span></td><td>28%</td><td>12%</td><td><span class="kpi-change down" style="display:inline-flex;"><i class="fas fa-arrow-down"></i>-3%</span></td></tr>
+              <tr><td><span class="status-dot active"></span> 中央社</td><td style="font-weight:600;">32</td><td><span class="tag positive">70%</span></td><td>24%</td><td>6%</td><td><span class="kpi-change up" style="display:inline-flex;"><i class="fas fa-arrow-up"></i>+20%</span></td></tr>
+              <tr><td><span class="status-dot active"></span> TechNews</td><td style="font-weight:600;">28</td><td><span class="tag positive">78%</span></td><td>18%</td><td>4%</td><td><span class="kpi-change up" style="display:inline-flex;"><i class="fas fa-arrow-up"></i>+12%</span></td></tr>
+            </tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="fas fa-trophy" style="color:var(--warning);"></i>今日 TOP 5 新聞</div></div>
+            <div class="card-body" style="padding:0;">
+              <div class="news-item" style="padding:12px 16px;"><div class="news-sentiment pos"></div><div class="news-body"><div class="news-title">台積電 Q1 營收超預期 創歷史同期新高</div><div class="news-meta"><span class="source-tag">經濟日報</span><span>09:30</span><span class="tag positive">正面 92</span></div></div></div>
+              <div class="news-item" style="padding:12px 16px;"><div class="news-sentiment pos"></div><div class="news-body"><div class="news-title">3nm 製程良率突破 外資上調目標價</div><div class="news-meta"><span class="source-tag">工商時報</span><span>08:15</span><span class="tag positive">正面 88</span></div></div></div>
+              <div class="news-item" style="padding:12px 16px;"><div class="news-sentiment neg"></div><div class="news-body"><div class="news-title">CoWoS 產能缺口恐延續至年底</div><div class="news-meta"><span class="source-tag">自由時報</span><span>10:45</span><span class="tag negative">負面 73</span></div></div></div>
+              <div class="news-item" style="padding:12px 16px;"><div class="news-sentiment pos"></div><div class="news-body"><div class="news-title">熊本廠正式量產 日本政府追加補助</div><div class="news-meta"><span class="source-tag">中央社</span><span>07:00</span><span class="tag positive">正面 85</span></div></div></div>
+              <div class="news-item" style="padding:12px 16px;"><div class="news-sentiment neu"></div><div class="news-body"><div class="news-title">2nm 製程進度更新 預計明年試產</div><div class="news-meta"><span class="source-tag">TechNews</span><span>11:20</span><span class="tag neutral">中性 51</span></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: News -->
+      <div class="page" id="page-news">
+        <div class="page-header"><div><div class="page-title">新聞列表</div><div class="page-desc">共 1,284 則新聞 — 最後更新：2026/04/08 12:30</div></div><div class="btn-group"><button class="btn btn-outline btn-sm"><i class="fas fa-filter"></i>進階篩選</button><button class="btn btn-primary btn-sm"><i class="fas fa-download"></i>匯出 Excel</button></div></div>
+        <div class="filter-bar">
+          <select class="filter-select"><option>所有關鍵字群組</option><option>品牌相關</option><option>競品追蹤</option><option>產業趨勢</option></select>
+          <select class="filter-select"><option>所有情感</option><option>正面</option><option>中性</option><option>負面</option></select>
+          <select class="filter-select"><option>所有媒體</option><option>經濟日報</option><option>工商時報</option><option>自由時報</option></select>
+          <input type="date" class="filter-date" value="2026-04-01"> ~ <input type="date" class="filter-date" value="2026-04-08">
+          <input type="text" class="form-input" placeholder="全文搜尋..." style="width:200px;padding:6px 10px;">
+        </div>
+        <div class="card">
+          <div class="news-item"><div class="news-sentiment pos"></div><div class="news-body"><div class="news-title">台積電 Q1 營收達 6,920 億元 季增 8.3% 超越市場預期</div><div class="news-summary">台積電今日公布 2026 年第一季營收達新台幣 6,920 億元，較上季成長 8.3%，遠超分析師平均預估。主要受惠於 AI 相關晶片需求持續強勁，3nm 製程營收佔比提升至 28%...</div><div class="news-meta"><span class="source-tag">經濟日報</span><span><i class="far fa-clock"></i> 2026/04/08 09:30</span><span class="tag positive"><i class="fas fa-smile"></i> 正面</span><span>關鍵字：<span class="tag info">台積電</span> <span class="tag info">營收</span></span></div></div><div class="news-score"><div class="news-score-value" style="color:var(--success);">92</div><div class="news-score-label">情感分數</div></div></div>
+          <div class="news-item"><div class="news-sentiment neg"></div><div class="news-body"><div class="news-title">分析師警告：CoWoS 先進封裝產能缺口恐拖累 AI 晶片出貨時程</div><div class="news-summary">多家外資券商報告指出，台積電 CoWoS 先進封裝產能瓶頸問題仍未有效解決，預計供需缺口將延續至 2026 年底...</div><div class="news-meta"><span class="source-tag">自由時報</span><span><i class="far fa-clock"></i> 2026/04/08 10:45</span><span class="tag negative"><i class="fas fa-frown"></i> 負面</span><span>關鍵字：<span class="tag info">CoWoS</span> <span class="tag info">先進封裝</span></span></div></div><div class="news-score"><div class="news-score-value" style="color:var(--danger);">27</div><div class="news-score-label">情感分數</div></div></div>
+          <div class="news-item"><div class="news-sentiment pos"></div><div class="news-body"><div class="news-title">台積電熊本廠正式啟動量產 日本政府宣布追加 500 億日圓補助</div><div class="news-summary">台積電位於日本熊本的第一座海外晶圓廠已正式進入量產階段，專注於 12/16nm 及 22/28nm 製程...</div><div class="news-meta"><span class="source-tag">中央社</span><span><i class="far fa-clock"></i> 2026/04/08 07:00</span><span class="tag positive"><i class="fas fa-smile"></i> 正面</span><span>關鍵字：<span class="tag info">熊本</span> <span class="tag info">海外設廠</span></span></div></div><div class="news-score"><div class="news-score-value" style="color:var(--success);">85</div><div class="news-score-label">情感分數</div></div></div>
+          <div class="news-item"><div class="news-sentiment neu"></div><div class="news-body"><div class="news-title">台積電 2nm 製程進度更新：預計 2027 年上半年開始試產</div><div class="news-summary">台積電於技術論壇中揭露 2nm（N2）製程最新進度，採用 GAA 電晶體架構...</div><div class="news-meta"><span class="source-tag">TechNews</span><span><i class="far fa-clock"></i> 2026/04/08 11:20</span><span class="tag neutral"><i class="fas fa-meh"></i> 中性</span><span>關鍵字：<span class="tag info">2nm</span> <span class="tag info">製程</span></span></div></div><div class="news-score"><div class="news-score-value" style="color:var(--neutral);">51</div><div class="news-score-label">情感分數</div></div></div>
+        </div>
+        <div style="display:flex;justify-content:center;gap:4px;margin-top:16px;"><button class="btn btn-outline btn-sm" disabled>&laquo;</button><button class="btn btn-primary btn-sm">1</button><button class="btn btn-outline btn-sm">2</button><button class="btn btn-outline btn-sm">3</button><button class="btn btn-outline btn-sm">...</button><button class="btn btn-outline btn-sm">64</button><button class="btn btn-outline btn-sm">&raquo;</button></div>
+      </div>
+
+      <!-- PAGE: Keywords -->
+      <div class="page" id="page-keywords">
+        <div class="page-header"><div><div class="page-title">關鍵字追蹤</div><div class="page-desc">管理監測關鍵字群組，支援 AND/OR/NOT 布林邏輯</div></div><button class="btn btn-primary btn-sm" onclick="showModal('keywordModal')"><i class="fas fa-plus"></i>新增群組</button></div>
+        <div class="grid-3 mb-24">
+          <div class="card"><div class="card-header"><div class="card-title">品牌相關</div><div class="btn-group"><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-chart-bar"></i></button></div></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"><span class="tag info">台積電</span><span class="tag info">TSMC</span><span class="tag info">魏哲家</span><span class="tag info">台積</span></div><div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">邏輯：( 台積電 OR TSMC ) AND NOT 台積電股東</div><div class="flex-between"><span style="font-size:12px;color:var(--text-tertiary);">今日命中</span><span style="font-size:16px;font-weight:600;">342 則</span></div><div class="progress mt-16"><div class="progress-bar" style="width:75%;background:var(--primary);"></div></div></div></div>
+          <div class="card"><div class="card-header"><div class="card-title">競品追蹤</div><div class="btn-group"><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-chart-bar"></i></button></div></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"><span class="tag info">Samsung 晶圓</span><span class="tag info">Intel Foundry</span><span class="tag info">GlobalFoundries</span></div><div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">邏輯：Samsung OR Intel Foundry OR GlobalFoundries</div><div class="flex-between"><span style="font-size:12px;color:var(--text-tertiary);">今日命中</span><span style="font-size:16px;font-weight:600;">128 則</span></div><div class="progress mt-16"><div class="progress-bar" style="width:40%;background:var(--success);"></div></div></div></div>
+          <div class="card"><div class="card-header"><div class="card-title">產業趨勢</div><div class="btn-group"><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-chart-bar"></i></button></div></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"><span class="tag info">半導體</span><span class="tag info">晶圓代工</span><span class="tag info">AI晶片</span><span class="tag info">EUV</span></div><div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">邏輯：半導體 OR 晶圓代工 OR AI晶片</div><div class="flex-between"><span style="font-size:12px;color:var(--text-tertiary);">今日命中</span><span style="font-size:16px;font-weight:600;">456 則</span></div><div class="progress mt-16"><div class="progress-bar" style="width:90%;background:var(--primary);"></div></div></div></div>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title"><i class="fas fa-balance-scale" style="color:#722ED1;"></i>競品聲量比較</div></div><div class="card-body"><div class="sim-chart" style="height:200px;"><svg viewBox="0 0 600 180" preserveAspectRatio="none"><line x1="0" y1="45" x2="600" y2="45" stroke="#F0F0F0"/><line x1="0" y1="90" x2="600" y2="90" stroke="#F0F0F0"/><line x1="0" y1="135" x2="600" y2="135" stroke="#F0F0F0"/><path d="M0,60 C100,50 200,40 300,35 C400,30 500,25 600,20" stroke="#1677FF" stroke-width="2.5" fill="none"/><path d="M0,110 C100,105 200,100 300,95 C400,100 500,85 600,80" stroke="#FA8C16" stroke-width="2" fill="none"/><path d="M0,130 C100,128 200,125 300,130 C400,128 500,122 600,120" stroke="#52C41A" stroke-width="2" fill="none" stroke-dasharray="4,3"/><text x="0" y="175" font-size="10" fill="#8C8C8C">W1</text><text x="150" y="175" font-size="10" fill="#8C8C8C">W2</text><text x="300" y="175" font-size="10" fill="#8C8C8C">W3</text><text x="450" y="175" font-size="10" fill="#8C8C8C">W4</text><text x="580" y="175" font-size="10" fill="#8C8C8C">W5</text></svg></div><div class="chart-legend"><div class="legend-item"><div class="legend-dot" style="background:#1677FF;"></div>台積電 TSMC</div><div class="legend-item"><div class="legend-dot" style="background:#FA8C16;"></div>Samsung 晶圓</div><div class="legend-item"><div class="legend-dot" style="background:#52C41A;"></div>Intel Foundry</div></div></div></div>
+      </div>
+
+      <!-- PAGE: Products (NEW) -->
+      <div class="page" id="page-products">
+        <div class="page-header"><div><div class="page-title">產品與品牌監測</div><div class="page-desc">多層級產品線監測架構 — 客戶 → 產品線 → 競品對照</div></div><button class="btn btn-primary btn-sm"><i class="fas fa-plus"></i>新增產品線</button></div>
+        <div class="grid-2 mb-24">
+          <div class="card"><div class="card-header"><div class="card-title"><i class="fas fa-sitemap" style="color:var(--primary);"></i>產品線架構</div></div><div class="card-body"><div class="product-tree"><div class="product-tree-item"><div class="tree-label"><i class="fas fa-chevron-down"></i><i class="fas fa-building" style="color:var(--primary);"></i><strong>台積電 TSMC</strong></div><div class="tree-children"><div class="product-tree-item"><div class="tree-label"><i class="fas fa-chevron-right"></i><i class="fas fa-microchip" style="color:#722ED1;"></i>3nm 製程 <span class="tag positive" style="margin-left:8px;">+12%</span></div></div><div class="product-tree-item"><div class="tree-label"><i class="fas fa-chevron-right"></i><i class="fas fa-microchip" style="color:#13C2C2;"></i>先進封裝 CoWoS <span class="tag negative" style="margin-left:8px;">-5%</span></div></div><div class="product-tree-item"><div class="tree-label"><i class="fas fa-chevron-right"></i><i class="fas fa-microchip" style="color:#EB2F96;"></i>2nm 製程 <span class="tag neutral" style="margin-left:8px;">持平</span></div></div><div class="product-tree-item"><div class="tree-label"><i class="fas fa-chevron-right"></i><i class="fas fa-globe" style="color:#FA8C16;"></i>海外設廠 <span class="tag positive" style="margin-left:8px;">+8%</span></div></div><div class="product-tree-item"><div class="tree-label"><i class="fas fa-chevron-right"></i><i class="fas fa-chart-line" style="color:#52C41A;"></i>營運財務 <span class="tag positive" style="margin-left:8px;">+15%</span></div></div></div></div></div></div></div>
+          <div class="card"><div class="card-header"><div class="card-title"><i class="fas fa-chart-bar" style="color:#722ED1;"></i>產品線聲量排行</div></div><div class="card-body">
+            <div style="margin-bottom:12px;"><div class="flex-between" style="margin-bottom:6px;"><span style="font-size:13px;">3nm 製程</span><span style="font-size:13px;font-weight:600;">342 則</span></div><div class="progress"><div class="progress-bar" style="width:85%;background:var(--primary);"></div></div></div>
+            <div style="margin-bottom:12px;"><div class="flex-between" style="margin-bottom:6px;"><span style="font-size:13px;">先進封裝 CoWoS</span><span style="font-size:13px;font-weight:600;">256 則</span></div><div class="progress"><div class="progress-bar" style="width:65%;background:#722ED1;"></div></div></div>
+            <div style="margin-bottom:12px;"><div class="flex-between" style="margin-bottom:6px;"><span style="font-size:13px;">海外設廠</span><span style="font-size:13px;font-weight:600;">198 則</span></div><div class="progress"><div class="progress-bar" style="width:50%;background:#13C2C2;"></div></div></div>
+            <div style="margin-bottom:12px;"><div class="flex-between" style="margin-bottom:6px;"><span style="font-size:13px;">營運財務</span><span style="font-size:13px;font-weight:600;">156 則</span></div><div class="progress"><div class="progress-bar" style="width:40%;background:#52C41A;"></div></div></div>
+            <div style="margin-bottom:12px;"><div class="flex-between" style="margin-bottom:6px;"><span style="font-size:13px;">2nm 製程</span><span style="font-size:13px;font-weight:600;">89 則</span></div><div class="progress"><div class="progress-bar" style="width:22%;background:#EB2F96;"></div></div></div>
+          </div></div>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title"><i class="fas fa-microchip" style="color:#722ED1;"></i>3nm 製程 — 產品儀表板</div><div class="btn-group"><button class="btn btn-outline btn-sm">vs 競品</button><button class="btn btn-primary btn-sm"><i class="fas fa-file-alt"></i>生成產品報告</button></div></div><div class="card-body"><div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);"><div style="text-align:center;padding:12px;background:var(--bg);border-radius:8px;"><div style="font-size:24px;font-weight:700;color:var(--primary);">342</div><div style="font-size:12px;color:var(--text-tertiary);">今日新聞</div></div><div style="text-align:center;padding:12px;background:var(--success-bg);border-radius:8px;"><div style="font-size:24px;font-weight:700;color:var(--success);">76%</div><div style="font-size:12px;color:var(--text-tertiary);">正面比例</div></div><div style="text-align:center;padding:12px;background:var(--bg);border-radius:8px;"><div style="font-size:24px;font-weight:700;">8</div><div style="font-size:12px;color:var(--text-tertiary);">活躍媒體</div></div><div style="text-align:center;padding:12px;background:var(--primary-light);border-radius:8px;"><div style="font-size:24px;font-weight:700;color:var(--primary);">+12%</div><div style="font-size:12px;color:var(--text-tertiary);">週聲量變化</div></div></div></div></div>
+      </div>
+
+      <!-- PAGE: Sentiment Kanban (NEW) -->
+      <div class="page" id="page-sentiment">
+        <div class="page-header"><div><div class="page-title">輿情事件管理</div><div class="page-desc">追蹤與管理輿情事件生命週期 — 從偵測到結案</div></div><button class="btn btn-primary btn-sm"><i class="fas fa-plus"></i>新增事件</button></div>
+        <div class="kanban">
+          <div class="kanban-column"><div class="kanban-header" style="color:var(--danger);"><span><i class="fas fa-exclamation-circle"></i> 新發現</span><span class="kanban-count">2</span></div><div class="kanban-cards">
+            <div class="kanban-card"><div class="kanban-card-title">CoWoS 產能缺口負面報導激增</div><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:6px;">偵測到 18 則負面新聞，較昨日增加 200%</div><div class="kanban-card-meta"><span class="kanban-card-client">台積電</span><span class="kanban-card-severity severity-5">Lv.5 危急</span></div></div>
+            <div class="kanban-card"><div class="kanban-card-title">美國廠延遲傳聞流出</div><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:6px;">3 家媒體同步報導，尚未確認</div><div class="kanban-card-meta"><span class="kanban-card-client">台積電</span><span class="kanban-card-severity severity-3">Lv.3 中等</span></div></div>
+          </div></div>
+          <div class="kanban-column"><div class="kanban-header" style="color:var(--warning);"><span><i class="fas fa-search"></i> 評估中</span><span class="kanban-count">1</span></div><div class="kanban-cards">
+            <div class="kanban-card"><div class="kanban-card-title">Samsung 3nm 良率超車傳聞</div><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:6px;">評估影響範圍：競品正面報導 +45%</div><div class="kanban-card-meta"><span class="kanban-card-client">台積電</span><span class="kanban-card-severity severity-4">Lv.4 重要</span></div><div style="margin-top:8px;font-size:11px;"><i class="fas fa-user" style="color:var(--text-tertiary);"></i> 指派：<strong>王志明</strong></div></div>
+          </div></div>
+          <div class="kanban-column"><div class="kanban-header" style="color:var(--primary);"><span><i class="fas fa-wrench"></i> 處理中</span><span class="kanban-count">1</span></div><div class="kanban-cards">
+            <div class="kanban-card"><div class="kanban-card-title">環保團體質疑台中廠排放</div><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:6px;">已啟動公關回應策略，準備澄清稿</div><div class="kanban-card-meta"><span class="kanban-card-client">台積電</span><span class="kanban-card-severity severity-4">Lv.4 重要</span></div><div style="margin-top:8px;font-size:11px;"><i class="fas fa-user" style="color:var(--text-tertiary);"></i> 指派：<strong>陳怡安</strong></div></div>
+          </div></div>
+          <div class="kanban-column"><div class="kanban-header" style="color:#13C2C2;"><span><i class="fas fa-eye"></i> 觀察期</span><span class="kanban-count">2</span></div><div class="kanban-cards">
+            <div class="kanban-card"><div class="kanban-card-title">日本工會勞資爭議報導</div><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:6px;">已發佈官方聲明，持續觀察</div><div class="kanban-card-meta"><span class="kanban-card-client">台積電</span><span class="kanban-card-severity severity-2">Lv.2 低</span></div></div>
+            <div class="kanban-card"><div class="kanban-card-title">台積電股價異常波動</div><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:6px;">已釐清為市場技術面修正</div><div class="kanban-card-meta"><span class="kanban-card-client">台積電</span><span class="kanban-card-severity severity-2">Lv.2 低</span></div></div>
+          </div></div>
+          <div class="kanban-column"><div class="kanban-header" style="color:var(--success);"><span><i class="fas fa-check-circle"></i> 已結案</span><span class="kanban-count">3</span></div><div class="kanban-cards">
+            <div class="kanban-card" style="opacity:0.7;"><div class="kanban-card-title">Q4 財報不及預期報導</div><div style="font-size:11px;color:var(--text-tertiary);margin-bottom:6px;">法說會後輿情已轉正</div><div class="kanban-card-meta"><span class="kanban-card-client">台積電</span><span class="kanban-card-severity severity-1">已解決</span></div></div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- PAGE: Newsletter (NEW) -->
+      <div class="page" id="page-newsletter">
+        <div class="page-header"><div><div class="page-title">每日電子報</div><div class="page-desc">自動化每日輿情報告寄送 — 模板管理、排程設定、追蹤分析</div></div><div class="btn-group"><button class="btn btn-outline btn-sm"><i class="fas fa-eye"></i>預覽</button><button class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i>立即發送</button></div></div>
+        <div class="tabs"><div class="tab active">模板管理</div><div class="tab">排程設定</div><div class="tab">發送歷程</div><div class="tab">開信追蹤</div></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><div class="card-title">電子報模板</div><button class="btn btn-outline btn-sm"><i class="fas fa-plus"></i>新增模板</button></div><div class="card-body" style="padding:0;">
+            <div style="padding:12px 16px;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center;background:var(--primary-light);"><div><div style="font-size:13px;font-weight:600;">台積電每日輿情報</div><div style="font-size:11px;color:var(--text-tertiary);">每日 08:00 發送 | 12 位收件人</div></div><div class="btn-group"><span class="tag positive">啟用中</span><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></div></div>
+            <div style="padding:12px 16px;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:500;">台積電週報彙整</div><div style="font-size:11px;color:var(--text-tertiary);">每週一 09:00 發送 | 8 位收件人</div></div><div class="btn-group"><span class="tag positive">啟用中</span><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></div></div>
+            <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:500;">月度輿情分析報告</div><div style="font-size:11px;color:var(--text-tertiary);">每月 1 日 10:00 發送 | 15 位收件人</div></div><div class="btn-group"><span class="tag neutral">草稿</span><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></div></div>
+          </div></div>
+          <div class="card"><div class="card-header"><div class="card-title">預覽：台積電每日輿情報</div></div><div class="card-body" style="padding:12px;">
+            <div class="newsletter-preview">
+              <div class="newsletter-header-bar"><h3>台積電 TSMC 每日輿情報</h3><p>2026 年 4 月 8 日（二）| 自動生成</p></div>
+              <div class="newsletter-section"><h4>今日輿情總覽</h4><div class="newsletter-stat-row"><div class="newsletter-stat"><div class="num" style="color:var(--primary);">128</div><div class="label">新聞總數</div></div><div class="newsletter-stat"><div class="num" style="color:var(--success);">68%</div><div class="label">正面</div></div><div class="newsletter-stat"><div class="num" style="color:var(--neutral);">23%</div><div class="label">中性</div></div><div class="newsletter-stat"><div class="num" style="color:var(--danger);">9%</div><div class="label">負面</div></div></div></div>
+              <div class="newsletter-section"><h4>重點新聞 TOP 5</h4><div class="newsletter-news-item"><div style="display:flex;justify-content:space-between;"><span style="font-size:12px;font-weight:500;">1. 台積電 Q1 營收超預期</span><span class="tag positive" style="font-size:10px;">正面</span></div><div style="font-size:11px;color:var(--text-tertiary);">經濟日報 | 09:30</div></div><div class="newsletter-news-item"><div style="display:flex;justify-content:space-between;"><span style="font-size:12px;font-weight:500;">2. 3nm 良率突破 外資上調</span><span class="tag positive" style="font-size:10px;">正面</span></div><div style="font-size:11px;color:var(--text-tertiary);">工商時報 | 08:15</div></div><div class="newsletter-news-item"><div style="display:flex;justify-content:space-between;"><span style="font-size:12px;font-weight:500;">3. CoWoS 產能缺口報導</span><span class="tag negative" style="font-size:10px;">負面</span></div><div style="font-size:11px;color:var(--text-tertiary);">自由時報 | 10:45</div></div></div>
+              <div class="newsletter-section"><h4>競品動態</h4><div style="font-size:12px;color:var(--text-secondary);">Samsung 3nm 良率提升相關報導增加 45%，建議關注競爭態勢變化。</div></div>
+              <div style="padding:12px 24px;text-align:center;font-size:11px;color:var(--text-tertiary);background:var(--bg);">由 NewsIntel 自動產生 | <a href="#" style="color:var(--primary);">線上查看完整報表</a></div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- PAGE: Reports -->
+      <div class="page" id="page-reports">
+        <div class="page-header"><div><div class="page-title">報表中心</div><div class="page-desc">自動化報表生成與排程寄送 — 支援 Excel / PDF / PowerPoint / HTML</div></div><button class="btn btn-primary btn-sm"><i class="fas fa-plus"></i>新建報表</button></div>
+        <div class="tabs"><div class="tab active">報表模板</div><div class="tab">排程任務</div><div class="tab">歷史報表</div></div>
+        <div class="card"><table class="data-table"><thead><tr><th>報表名稱</th><th>類型</th><th>格式</th><th>排程</th><th>最後生成</th><th>操作</th></tr></thead><tbody>
+          <tr><td><strong>日報 — 台積電輿情摘要</strong><br><span style="font-size:11px;color:var(--text-tertiary);">含 Executive Summary + TOP 10 新聞</span></td><td><span class="tag info">日報</span></td><td><i class="fas fa-file-pdf" style="color:#CF1322;"></i> PDF &nbsp;<i class="fas fa-file-excel" style="color:#389E0D;"></i> Excel</td><td>每日 08:00</td><td>2026/04/08 08:00</td><td><button class="btn btn-outline btn-sm"><i class="fas fa-download"></i></button> <button class="btn btn-outline btn-sm"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><strong>週報 — 輿情趨勢分析</strong><br><span style="font-size:11px;color:var(--text-tertiary);">含媒體曝光分析 + 競品比較 + 風險評估</span></td><td><span class="tag warning">週報</span></td><td><i class="fas fa-file-powerpoint" style="color:#D46B08;"></i> PPT &nbsp;<i class="fas fa-file-pdf" style="color:#CF1322;"></i> PDF</td><td>每週一 09:00</td><td>2026/04/07 09:00</td><td><button class="btn btn-outline btn-sm"><i class="fas fa-download"></i></button> <button class="btn btn-outline btn-sm"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><strong>月報 — 全面輿情回顧</strong><br><span style="font-size:11px;color:var(--text-tertiary);">含 KPI 摘要 + 趨勢 + 建議 + 客戶品牌標識</span></td><td><span class="tag" style="background:#F9F0FF;color:#722ED1;">月報</span></td><td><i class="fas fa-file-pdf" style="color:#CF1322;"></i> PDF &nbsp;<i class="fas fa-link" style="color:var(--primary);"></i> HTML</td><td>每月 1 日 10:00</td><td>2026/04/01 10:00</td><td><button class="btn btn-outline btn-sm"><i class="fas fa-download"></i></button> <button class="btn btn-outline btn-sm"><i class="fas fa-edit"></i></button></td></tr>
+        </tbody></table></div>
+      </div>
+
+      <!-- PAGE: Alerts -->
+      <div class="page" id="page-alerts">
+        <div class="page-header"><div><div class="page-title">警報設定</div><div class="page-desc">設定自動化輿情警報觸發條件與通知管道</div></div><button class="btn btn-primary btn-sm" onclick="showModal('alertModal')"><i class="fas fa-plus"></i>新增規則</button></div>
+        <div class="tabs"><div class="tab active">警報規則</div><div class="tab">觸發歷程</div></div>
+        <div class="card"><table class="data-table"><thead><tr><th>規則名稱</th><th>觸發條件</th><th>通知方式</th><th>狀態</th><th>最近觸發</th><th>操作</th></tr></thead><tbody>
+          <tr><td><strong>負面新聞暴增警報</strong></td><td>單日負面新聞 > 15 則</td><td><i class="fas fa-envelope" style="color:var(--primary);"></i> Email &nbsp;<i class="fab fa-line" style="color:#06C755;"></i> LINE</td><td><span class="tag positive">啟用</span></td><td>2026/04/08 10:15</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><strong>競品聲量異常警報</strong></td><td>競品正面變化率 > 30%</td><td><i class="fas fa-envelope" style="color:var(--primary);"></i> Email</td><td><span class="tag positive">啟用</span></td><td>2026/04/08 09:00</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><strong>重大輿情偵測</strong></td><td>AI 風險評分 > 80</td><td><i class="fas fa-envelope" style="color:var(--primary);"></i> Email &nbsp;<i class="fab fa-line" style="color:#06C755;"></i> LINE</td><td><span class="tag positive">啟用</span></td><td>2026/04/07 16:30</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+        </tbody></table></div>
+      </div>
+
+      <!-- PAGE: Clients (NEW) -->
+      <div class="page" id="page-clients">
+        <div class="page-header"><div><div class="page-title">客戶管理</div><div class="page-desc">Multi-Tenant 多客戶架構 — 資料完全隔離</div></div><button class="btn btn-primary btn-sm"><i class="fas fa-plus"></i>新增客戶</button></div>
+        <div class="grid-3 mb-24">
+          <div class="client-card"><div class="client-logo" style="background:#E6F4FF;color:#1677FF;">台</div><div class="client-info"><h3>台積電 TSMC</h3><p>半導體業 | 專業版 | 合約至 2027/03</p></div><div class="client-stats"><div class="client-stat"><div class="val">5</div><div class="label">產品線</div></div><div class="client-stat"><div class="val">12</div><div class="label">使用者</div></div></div></div>
+          <div class="client-card"><div class="client-logo" style="background:#FFF7E6;color:#D46B08;">宏</div><div class="client-info"><h3>宏達電 HTC</h3><p>消費電子業 | 標準版 | 合約至 2026/12</p></div><div class="client-stats"><div class="client-stat"><div class="val">3</div><div class="label">產品線</div></div><div class="client-stat"><div class="val">6</div><div class="label">使用者</div></div></div></div>
+          <div class="client-card"><div class="client-logo" style="background:#F6FFED;color:#389E0D;">統</div><div class="client-info"><h3>統一超商</h3><p>零售業 | 標準版 | 合約至 2026/09</p></div><div class="client-stats"><div class="client-stat"><div class="val">4</div><div class="label">產品線</div></div><div class="client-stat"><div class="val">8</div><div class="label">使用者</div></div></div></div>
+        </div>
+      </div>
+
+      <!-- PAGE: Sources -->
+      <div class="page" id="page-sources">
+        <div class="page-header"><div><div class="page-title">媒體來源管理</div><div class="page-desc">管理監測媒體清單、爬取頻率與來源權重</div></div><button class="btn btn-primary btn-sm"><i class="fas fa-plus"></i>新增媒體</button></div>
+        <div class="card"><table class="data-table"><thead><tr><th>媒體名稱</th><th>類型</th><th>爬取方式</th><th>頻率</th><th>狀態</th><th>最近成功</th><th>操作</th></tr></thead><tbody>
+          <tr><td><span class="status-dot active"></span> 經濟日報</td><td>財經</td><td><span class="tag info">RSS</span></td><td>30 分鐘</td><td><span class="tag positive">正常</span></td><td>12:00</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><span class="status-dot active"></span> 工商時報</td><td>財經</td><td><span class="tag info">RSS</span></td><td>30 分鐘</td><td><span class="tag positive">正常</span></td><td>12:00</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><span class="status-dot active"></span> 自由時報</td><td>綜合</td><td><span class="tag warning">Playwright</span></td><td>1 小時</td><td><span class="tag positive">正常</span></td><td>11:30</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><span class="status-dot error"></span> 聯合新聞網</td><td>綜合</td><td><span class="tag warning">Playwright</span></td><td>1 小時</td><td><span class="tag negative">異常</span></td><td>09:30</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><span class="status-dot active"></span> TechNews</td><td>科技</td><td><span class="tag info">RSS</span></td><td>30 分鐘</td><td><span class="tag positive">正常</span></td><td>12:00</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+        </tbody></table></div>
+      </div>
+
+      <!-- PAGE: Users -->
+      <div class="page" id="page-users">
+        <div class="page-header"><div><div class="page-title">使用者管理</div><div class="page-desc">帳號管理、角色權限、客戶存取控制</div></div><button class="btn btn-primary btn-sm"><i class="fas fa-user-plus"></i>新增使用者</button></div>
+        <div class="card"><table class="data-table"><thead><tr><th>使用者</th><th>Email</th><th>角色</th><th>所屬客戶</th><th>狀態</th><th>最近登入</th><th>操作</th></tr></thead><tbody>
+          <tr><td><strong>陳怡安</strong></td><td>yi.an@company.com</td><td><span class="tag" style="background:#FFF0F6;color:#EB2F96;">超級管理員</span></td><td>全部客戶</td><td><span class="tag positive">啟用</span></td><td>今日 12:30</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><strong>王志明</strong></td><td>chiming@company.com</td><td><span class="tag info">分析師</span></td><td>台積電、宏達電</td><td><span class="tag positive">啟用</span></td><td>今日 11:45</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><strong>林雅婷</strong></td><td>yating@company.com</td><td><span class="tag info">分析師</span></td><td>統一超商</td><td><span class="tag positive">啟用</span></td><td>今日 10:20</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+          <tr><td><strong>張明德</strong></td><td>mingde@client.tsmc.com</td><td><span class="tag" style="background:#F0F0F0;">客戶閱覽者</span></td><td>台積電</td><td><span class="tag positive">啟用</span></td><td>昨日 17:00</td><td><button class="btn btn-outline btn-sm btn-icon"><i class="fas fa-edit"></i></button></td></tr>
+        </tbody></table></div>
+      </div>
+
+      <!-- PAGE: Scraper -->
+      <div class="page" id="page-scraper">
+        <div class="page-header"><div><div class="page-title">爬蟲監控</div><div class="page-desc">Bull Board 任務佇列狀態、成功/失敗統計</div></div><button class="btn btn-outline btn-sm"><i class="fas fa-sync-alt"></i>手動觸發全媒體掃描</button></div>
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);"><div class="kpi-card"><div class="kpi-top"><div class="kpi-icon green"><i class="fas fa-check"></i></div></div><div class="kpi-value" style="color:var(--success);">247</div><div class="kpi-label">今日成功任務</div></div><div class="kpi-card"><div class="kpi-top"><div class="kpi-icon red"><i class="fas fa-times"></i></div></div><div class="kpi-value" style="color:var(--danger);">3</div><div class="kpi-label">失敗任務</div></div><div class="kpi-card"><div class="kpi-top"><div class="kpi-icon blue"><i class="fas fa-hourglass-half"></i></div></div><div class="kpi-value">2</div><div class="kpi-label">佇列等待中</div></div><div class="kpi-card"><div class="kpi-top"><div class="kpi-icon orange"><i class="fas fa-clock"></i></div></div><div class="kpi-value">12:00</div><div class="kpi-label">最近執行時間</div></div></div>
+        <div class="card mt-16"><div class="card-header"><div class="card-title">近期任務紀錄</div></div><table class="data-table"><thead><tr><th>任務 ID</th><th>媒體</th><th>類型</th><th>狀態</th><th>抓取數量</th><th>耗時</th><th>時間</th></tr></thead><tbody>
+          <tr><td>#20260408-247</td><td>經濟日報</td><td>RSS</td><td><span class="tag positive">成功</span></td><td>12 篇</td><td>2.3s</td><td>12:00:15</td></tr>
+          <tr><td>#20260408-246</td><td>工商時報</td><td>RSS</td><td><span class="tag positive">成功</span></td><td>8 篇</td><td>1.8s</td><td>12:00:12</td></tr>
+          <tr><td>#20260408-245</td><td>聯合新聞網</td><td>Playwright</td><td><span class="tag negative">失敗</span></td><td>0 篇</td><td>30s</td><td>11:30:00</td></tr>
+          <tr><td>#20260408-244</td><td>自由時報</td><td>Playwright</td><td><span class="tag positive">成功</span></td><td>15 篇</td><td>8.5s</td><td>11:30:05</td></tr>
+        </tbody></table></div>
+      </div>
+
+      <!-- PAGE: Settings -->
+      <div class="page" id="page-settings">
+        <div class="page-header"><div><div class="page-title">系統設定</div><div class="page-desc">全域系統配置、API 連接、通知設定</div></div></div>
+        <div class="tabs"><div class="tab active">一般設定</div><div class="tab">通知設定</div><div class="tab">API 設定</div><div class="tab">AI 模型</div></div>
+        <div class="card"><div class="card-body">
+          <div class="form-group"><div class="form-label">系統名稱</div><input class="form-input" value="NewsIntel 新聞輿情監測平台"></div>
+          <div class="form-group"><div class="form-label">預設語言</div><select class="form-input"><option>繁體中文</option><option>English</option></select></div>
+          <div class="form-group"><div class="form-label">爬蟲全媒體掃描間隔</div><select class="form-input"><option>每 30 分鐘</option><option>每 1 小時</option><option>每 2 小時</option></select></div>
+          <div class="form-group"><div class="form-label">Redis 快取 TTL</div><input class="form-input" value="15 分鐘"></div>
+          <div class="form-group"><div class="form-label">NLP 分析批次大小</div><input class="form-input" value="32"></div>
+          <div class="form-group"><div class="form-label">情感分析模型</div><select class="form-input"><option>ckiplab/bert-base-chinese (預設)</option><option>自訂微調模型</option></select></div>
+          <button class="btn btn-primary" style="margin-top:8px;"><i class="fas fa-save"></i>儲存設定</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="clientModal"><div class="modal"><div class="modal-header"><h3>切換客戶</h3><button class="modal-close" onclick="hideModal('clientModal')">&times;</button></div><div class="modal-body">
+  <input class="form-input" placeholder="搜尋客戶..." style="margin-bottom:16px;">
+  <div style="border:2px solid var(--primary);border-radius:8px;padding:12px;margin-bottom:8px;background:var(--primary-light);display:flex;align-items:center;gap:12px;"><div class="client-logo" style="width:36px;height:36px;font-size:14px;background:#E6F4FF;color:#1677FF;">台</div><div style="flex:1;"><strong>台積電 TSMC</strong><br><span style="font-size:11px;color:var(--text-tertiary);">5 產品線 | 12 使用者</span></div><span class="tag positive">目前選擇</span></div>
+  <div style="border:1px solid var(--border-light);border-radius:8px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;"><div class="client-logo" style="width:36px;height:36px;font-size:14px;background:#FFF7E6;color:#D46B08;">宏</div><div style="flex:1;"><strong>宏達電 HTC</strong><br><span style="font-size:11px;color:var(--text-tertiary);">3 產品線 | 6 使用者</span></div></div>
+  <div style="border:1px solid var(--border-light);border-radius:8px;padding:12px;display:flex;align-items:center;gap:12px;cursor:pointer;"><div class="client-logo" style="width:36px;height:36px;font-size:14px;background:#F6FFED;color:#389E0D;">統</div><div style="flex:1;"><strong>統一超商</strong><br><span style="font-size:11px;color:var(--text-tertiary);">4 產品線 | 8 使用者</span></div></div>
+</div></div></div>
+
+<div class="modal-overlay" id="keywordModal"><div class="modal"><div class="modal-header"><h3>新增關鍵字群組</h3><button class="modal-close" onclick="hideModal('keywordModal')">&times;</button></div><div class="modal-body">
+  <div class="form-group"><div class="form-label">群組名稱</div><input class="form-input" placeholder="例如：品牌相關"></div>
+  <div class="form-group"><div class="form-label">所屬產品線</div><select class="form-input"><option>請選擇</option><option>3nm 製程</option><option>先進封裝 CoWoS</option><option>2nm 製程</option></select></div>
+  <div class="form-group"><div class="form-label">關鍵字（以逗號分隔）</div><input class="form-input" placeholder="台積電, TSMC, 魏哲家"></div>
+  <div class="form-group"><div class="form-label">布林邏輯</div><select class="form-input"><option>OR（任一命中）</option><option>AND（全部命中）</option></select></div>
+  <div class="form-group"><div class="form-label">排除關鍵字（NOT）</div><input class="form-input" placeholder="例如：廣告, 股東會"></div>
+</div><div class="modal-footer"><button class="btn btn-outline" onclick="hideModal('keywordModal')">取消</button><button class="btn btn-primary">建立群組</button></div></div></div>
+
+<div class="modal-overlay" id="alertModal"><div class="modal"><div class="modal-header"><h3>新增警報規則</h3><button class="modal-close" onclick="hideModal('alertModal')">&times;</button></div><div class="modal-body">
+  <div class="form-group"><div class="form-label">規則名稱</div><input class="form-input" placeholder="例如：負面新聞暴增警報"></div>
+  <div class="form-group"><div class="form-label">觸發條件</div><select class="form-input"><option>負面新聞數量超過</option><option>負面情感比例超過</option><option>單日新聞量暴增</option><option>競品正面變化率超過</option><option>AI 風險評分超過</option></select></div>
+  <div class="form-group"><div class="form-label">閾值</div><input class="form-input" type="number" placeholder="15"></div>
+  <div class="form-group"><div class="form-label">通知方式</div><label style="font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:4px;"><input type="checkbox" checked> Email 通知</label><label style="font-size:13px;display:flex;align-items:center;gap:6px;"><input type="checkbox"> LINE Notify 推送</label></div>
+  <div class="form-group"><div class="form-label">關聯客戶</div><select class="form-input"><option>台積電 TSMC</option><option>宏達電 HTC</option><option>統一超商</option></select></div>
+</div><div class="modal-footer"><button class="btn btn-outline" onclick="hideModal('alertModal')">取消</button><button class="btn btn-primary">建立規則</button></div></div></div>
+
+<script>
+function switchPage(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  const names = {dashboard:'輿情儀表板',news:'新聞列表',keywords:'關鍵字追蹤',products:'產品與品牌監測',sentiment:'輿情事件管理',newsletter:'每日電子報',reports:'報表中心',alerts:'警報設定',clients:'客戶管理',sources:'媒體來源管理',users:'使用者管理',scraper:'爬蟲監控',settings:'系統設定'};
+  document.getElementById('breadcrumb-text').textContent = names[page] || page;
+  document.getElementById('sidebar').classList.remove('open');
+}
+function showModal(id) { document.getElementById(id).classList.add('show'); }
+function hideModal(id) { document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-overlay').forEach(m => { m.addEventListener('click', e => { if(e.target===m) m.classList.remove('show'); }); });
+document.addEventListener('keydown', e => { if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();document.querySelector('.header-search input').focus();} });
+</script>
+</body>
+</html>
